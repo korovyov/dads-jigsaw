@@ -778,7 +778,7 @@ function move(id, x, y) {
 }
 function up(id, cancelled) {
   sound.wake();
-  const f = fingers.get(id);
+  const f = fingers.get(id), was = mode;
   if (!f) return;
   if (mode === 'drag' && drag && id === drag.id) { drag.last = f; fingers.delete(id); endDrag(); }
   else {
@@ -800,7 +800,8 @@ function up(id, cancelled) {
     } else if (mode === 'sweep') mode = 'idle';
   }
   const left = fingers.values().next().value;
-  if (left && mode !== 'drag') { mode = 'pan'; trail = []; } else if (!left && mode === 'pinch') { mode = 'idle'; saveSoon(); }
+  if (left && mode !== 'drag') { mode = 'pan'; trail = []; } else if (!left && mode === 'pinch') mode = 'idle';
+  if (!left && (was === 'pan' || was === 'pinch')) saveSoon();
   updateBar(); invalidate();
 }
 function coasting(dt) {
@@ -1028,7 +1029,7 @@ const joinedShare = () => Math.round(100 * (P.n - P.order.length) / Math.max(1, 
 function saveNow(later) {
   clearTimeout(saveTimer); saveTimer = 0;
   if (!P || !atlas || unsaved[P.pic]) return;
-  if (glide && later) { saveSoon(); return; }           // let the pieces finish moving first
+  if (later && (glide || flight || coast)) { saveSoon(); return; }   // let everything finish moving first
   if (glide) landAll();
   const r = v => Math.round(v * 10) / 10, at = drag ? { g: drag.g, x: drag.fx, y: drag.fy } : null;
   const ok = store.set('game.' + P.id, {

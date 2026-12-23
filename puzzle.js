@@ -343,7 +343,7 @@ function resize() {
   safe = parseFloat(getComputedStyle($('probe')).paddingBottom) || 0;
   cv.width = still.width = Math.round(SW * dpr); cv.height = still.height = Math.round(SH * dpr);
   stillKey = '';
-  if (!P) return;
+  if (!P) { invalidate(); return; }                     // no puzzle yet: just redraw the empty table
   inset = covered();
   if (P.fresh && !P.hand.length && Math.abs(old / (SW / SH) - 1) > .05) scatter(P);
   if (wasFit) Object.assign(view, fitView());

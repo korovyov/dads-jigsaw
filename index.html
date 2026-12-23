@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jigsaw</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="A jigsaw puzzle table with pinch zoom, made for large puzzles on an iPad.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jigsaw">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#456891">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="bar">
+  <button id="bMenu" type="button">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span>
+  </button>
+  <i class="gap"></i>
+  <button id="bPick" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M7.5 13V6.6a1.5 1.5 0 0 1 3 0V11V4.6a1.5 1.5 0 0 1 3 0V11V5.8a1.5 1.5 0 0 1 3 0V12V8.6a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.3a6 6 0 0 1-4.7-2.3L4 14.9a1.6 1.6 0 0 1 2.5-2z"/></svg><span>Pick up</span>
+  </button>
+  <button id="bEdges" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M3.5 3.5h17v17h-17z"/><path d="M8 8h8v8H8z" stroke-dasharray="2 2.3"/></svg><span id="edgesLabel">Edges</span>
+  </button>
+  <button id="bPic" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M3 5h18v14H3z"/><path d="M3 16l5-5 4.5 4.5L15.5 13l5.5 5"/><circle cx="16" cy="9" r="1.5"/></svg><span>Picture</span>
+  </button>
+  <i class="rule"></i>
+  <button id="bOut" type="button">
+    <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.5 10.5h6"/></svg><span>Zoom out</span>
+  </button>
+  <button id="bIn" type="button">
+    <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.5 10.5h6M10.5 7.5v6"/></svg><span>Zoom in</span>
+  </button>
+  <button id="bFit" type="button">
+    <svg viewBox="0 0 24 24"><path d="M2.5 5h19v14h-19z"/><path d="M8.5 9.5h7v5h-7z"/></svg><span>See all</span>
+  </button>
+  <i class="gap"></i>
+  <button id="bTime" type="button"><b id="clock">0:00</b><span id="timeLabel">Pause</span></button>
+  <button id="bFull" type="button" hidden>
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span>
+  </button>
+  <button id="bHelp" type="button">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.7 2.7 0 1 1 3.9 2.5c-.8.4-1.2 1-1.2 1.9"/><path d="M12 16.8v.1"/></svg><span>Help</span>
+  </button>
+</header>
+
+<main id="stage">
+  <canvas id="table"></canvas>
+
+  <div id="cover" hidden>
+    <canvas id="coverPic"></canvas>
+    <button id="coverClose" type="button" aria-label="Close the picture">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <div id="hint" hidden>
+    <p><b>Put two fingers on the table and spread them apart to zoom in.</b> Drag an empty spot to move around.</p>
+    <button id="hintOk" type="button">OK</button>
+  </div>
+
+  <section id="hand" hidden aria-label="Pieces you are holding">
+    <p id="handText"></p>
+    <div id="handList"></div>
+    <button id="handDrop" type="button">Put all down here</button>
+  </section>
+
+  <section id="done" hidden aria-label="Puzzle finished">
+    <p><b>You finished it!</b> <span id="doneText"></span></p>
+    <button id="doneNew" type="button">New puzzle</button>
+  </section>
+</main>
+
+<div id="paused" class="veil" hidden><div><b>Paused</b><span>Tap anywhere to carry on</span></div></div>
+
+<div id="busy" class="veil" hidden><div><b id="busyText">Getting the picture ready</b><span class="meter"><i id="busyBar"></i></span></div></div>
+
+<div id="sheet" class="veil" hidden>
+
+  <section class="card" id="cPics" hidden aria-label="Choose a picture">
+    <header><h1>Choose a picture</h1><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <p class="tip" id="homeTip" hidden><b>Before you start:</b> tap Safari's Share button, then Add to Home Screen (it may be under View More). Then play from the new icon. It keeps its own saved puzzles, separate from Safari.</p>
+      <div id="pics"></div>
+    </div>
+  </section>
+
+  <section class="card" id="cSize" hidden aria-label="Choose the number of pieces">
+    <header><button class="x" id="sizeBack" type="button" aria-label="Back to the pictures"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>How many pieces?</h1><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <div class="look"><img id="bigPic" alt=""><div><p id="bigName"></p><button id="dropPhoto" type="button" hidden>Remove this photo</button></div></div>
+      <div id="sizes"></div>
+      <div class="step"><button id="less" type="button" aria-label="Fewer pieces">&minus;</button><b id="count"></b><button id="more" type="button" aria-label="More pieces">+</button></div>
+      <label class="tick"><input type="checkbox" id="turn"><span>Turned pieces (harder): tap a piece to turn it</span></label>
+    </div>
+    <footer><button class="go" id="start" type="button">Start puzzle</button></footer>
+  </section>
+
+  <section class="card slim" id="cMenu" hidden aria-label="Menu">
+    <header><h1>Menu</h1><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body list">
+      <button id="mNew" type="button">New puzzle</button>
+      <button id="mSaved" type="button">My unfinished puzzles</button>
+      <button id="mTidy" type="button">Tidy the loose pieces</button>
+      <button id="mSound" type="button">Sound: on</button>
+      <h2>Table colour</h2>
+      <div id="tables"></div>
+    </div>
+  </section>
+
+  <section class="card" id="cSaved" hidden aria-label="My unfinished puzzles">
+    <header><h1>My unfinished puzzles</h1><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body" id="savedList"></div>
+  </section>
+
+  <section class="card" id="cHelp" hidden aria-label="Help">
+    <header><h1>How it works</h1><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body prose">
+      <p><b>Zoom in.</b> Put two fingers on the table and spread them apart. Pinch them together to zoom back out. The Zoom in, Zoom out and See all buttons do the same.</p>
+      <p><b>Move around.</b> When you are zoomed in, drag any empty spot, or drag with two fingers anywhere.</p>
+      <p><b>Move a piece.</b> Drag it with one finger. Near the edge of the screen the table slides along with you. Pieces click together when they fit.</p>
+      <p><b>Big joined sections.</b> When a section fills the screen, dragging it moves the table instead. To move the section itself, press and hold it first.</p>
+      <p><b>Pick up.</b> Tap Pick up, then tap the pieces you want. They wait along the bottom, nice and large, while you move somewhere else. Drag one out to use it, or tap Put all down here.</p>
+      <p><b>Edges.</b> Shows only the edge pieces. Tap it again to bring the others back.</p>
+      <p><b>Picture.</b> Shows the finished picture. Drag it out of the way, or pinch it to change its size.</p>
+      <p><b>Saving.</b> Your puzzle saves by itself after every move. Open the puzzle again and it carries on where you stopped.</p>
+      <p class="small">Your photos and progress stay on this device. Nothing is sent anywhere.</p>
+      <p class="small"><b>Pictures.</b> Resized for this puzzle and cut into pieces. With thanks to:</p>
+      <ul id="credits" class="small"></ul>
+    </div>
+  </section>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="party" hidden></canvas>
+<i id="probe"></i>
+<input type="file" id="photo" accept="image/*" hidden>
+<script src="pictures.js"></script>
+<script src="puzzle.js"></script>
+</body>
+</html>
